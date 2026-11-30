@@ -37,8 +37,7 @@ public class SecurityConfig {
             "/webjars/**",
             "/api/auth/**",
             "/h2-console/**",
-            "/actuator/**",
-            "/api/v1/users/**"
+            "/actuator/health"
     };
 
     @Bean
