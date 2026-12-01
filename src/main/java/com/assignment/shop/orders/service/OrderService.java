@@ -2,6 +2,7 @@ package com.assignment.shop.orders.service;
 
 import com.assignment.shop.discounts.DiscountStrategy;
 import com.assignment.shop.discounts.strategy.DiscountReportDto;
+import com.assignment.shop.exceptions.InsufficientStockException;
 import com.assignment.shop.exceptions.ResourceNotFoundException;
 import com.assignment.shop.orders.dto.OrderDto;
 import com.assignment.shop.orders.dto.OrderItemDto;
@@ -16,6 +17,7 @@ import com.assignment.shop.users.entity.User;
 import com.assignment.shop.users.repo.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,7 +52,7 @@ public class OrderService {
             }
 
             if (product.getQuantity() < itemRequest.getQuantity()) {
-                throw new ResourceNotFoundException("Insufficient stock for " + product.getName());
+                throw new InsufficientStockException("Insufficient stock for " + product.getName());
             }
 
             BigDecimal itemTotal = product.getPrice()
@@ -59,7 +61,15 @@ public class OrderService {
             subtotal = subtotal.add(itemTotal);
 
             product.setQuantity(product.getQuantity() - itemRequest.getQuantity());
-            productRepo.save(product);
+            try {
+                // Flush now, not at commit, so a concurrent update to this product's
+                // stock is caught here as a stock conflict instead of surfacing later
+                // as a generic transaction failure.
+                productRepo.saveAndFlush(product);
+            } catch (ObjectOptimisticLockingFailureException ex) {
+                throw new InsufficientStockException(
+                        "Stock for " + product.getName() + " changed while placing your order. Please try again.");
+            }
 
             OrderItem orderItem = new OrderItem();
             orderItem.setProduct(product);

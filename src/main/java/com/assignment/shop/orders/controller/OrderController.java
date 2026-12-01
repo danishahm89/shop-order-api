@@ -27,7 +27,8 @@ public class OrderController {
     @PostMapping
     @PreAuthorize("hasAnyRole('USER', 'PREMIUM_USER', 'ADMIN')")
     @Operation(summary = "Place order")
-            @ApiResponse(responseCode = "404", description = "Product not found or out of stock", content = @Content)
+            @ApiResponse(responseCode = "404", description = "Product not found", content = @Content)
+            @ApiResponse(responseCode = "409", description = "Insufficient stock, or stock changed concurrently", content = @Content)
     public ResponseEntity<OrderDto> placeOrder(
             @Valid @RequestBody OrderDto orderDto,
             @AuthenticationPrincipal CustomUserDetails userDetails) {

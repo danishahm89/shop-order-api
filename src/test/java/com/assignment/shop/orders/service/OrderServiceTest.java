@@ -2,6 +2,7 @@ package com.assignment.shop.orders.service;
 
 import com.assignment.shop.discounts.DiscountStrategy;
 import com.assignment.shop.discounts.strategy.DiscountReportDto;
+import com.assignment.shop.exceptions.InsufficientStockException;
 import com.assignment.shop.exceptions.ResourceNotFoundException;
 import com.assignment.shop.orders.dto.OrderDto;
 import com.assignment.shop.orders.dto.OrderItemDto;
@@ -157,7 +158,7 @@ class OrderServiceTest {
         when(productRepo.findById(1L)).thenReturn(Optional.of(laptopProduct));
 
         assertThatThrownBy(() -> orderService.placeOrder(1L, List.of(orderItem1)))
-                .isInstanceOf(ResourceNotFoundException.class)
+                .isInstanceOf(InsufficientStockException.class)
                 .hasMessageContaining("Insufficient stock");
     }
 
@@ -202,7 +203,7 @@ class OrderServiceTest {
 
         orderService.placeOrder(1L, List.of(orderItem1));
 
-        verify(productRepo).save(argThat(product ->
+        verify(productRepo).saveAndFlush(argThat(product ->
             product.getQuantity() == initialQuantity - orderItem1.getQuantity()
         ));
     }
@@ -226,7 +227,6 @@ class OrderServiceTest {
 
         assertThat(result).isNotNull();
         verify(productRepo, times(2)).findById(anyLong());
-        verify(productRepo, times(2)).save(any(Product.class));
+        verify(productRepo, times(2)).saveAndFlush(any(Product.class));
     }
 }
-
